@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"
+          rel="stylesheet">
+
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="auth.css">
+    <link rel="stylesheet" href="basket.css">
+
+    <title>Lost & Ground</title>
+</head>
+
+<body>
+
+    <nav class="custom-navbar">
+        <div class="container d-flex justify-content-between align-items-center gap-3">
+
+            <div class="Logo">
+                <a href="#home">
+                    <img src="imgs/logo.png" alt="Lost & Ground logo">
+                </a>
+            </div>
+
+            <div class="Navlinks d-flex gap-4" id="nav-menu">
+                <a href="#home">Home</a>
+                <a href="#about">About</a>
+                <a href="#product">Product</a>
+                <a href="#contact">Contact</a>
+            </div>
+
+            <div class="otherlinks d-flex align-items-center gap-4">
+                <a href="login.html" aria-label="Your account">
+                    <i class="fa fa-user" aria-hidden="true"></i>
+                </a>
+
+                <a href="#basket" aria-label="Shopping bag">
+                    <i class="fa fa-shopping-bag" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <button type="button"
+                    class="menu-toggle"
+                    aria-label="Toggle navigation"
+                    aria-expanded="false"
+                    aria-controls="nav-menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+        </div>
+    </nav>
+
+    <section class="Hero d-flex flex-wrap justify-content-between align-items-center container my-1"
+             id="home">
+
+        <div class="text col-lg-6 col-12">
+            <div class="title d-flex flex-column">
+                <h1>Stay wild</h1>
+                <h2>Get grounded</h2>
+            </div>
+
+            <div class="tagline">
+                <p>The full circle coffee scrub for the perfect skincare routine</p>
+            </div>
+
+            <div class="btn">
+                <a href="#product">Explore Product</a>
+            </div>
+        </div>
+
+        <div class="hero-image col-lg-6 col-12">
+            <img src="imgs/hero.png"
+                 alt="Lost & Ground coffee scrub on stones with brown sunburst waves">
+        </div>
+
+    </section>
+
+    <section class="About" id="about">
+        <div class="container mt-5 about-layout">
+
+            <div class="about-img">
+                <img src="imgs/product.png"
+                     alt="Lost & Ground coffee face scrub">
+            </div>
+
+            <div class="about-par">
+                <div class="about-title">
+                    <h2>A little wild<br><span>A little grounded</span></h2>
+                </div>
+
+                <div class="about-text">
+                    <p>
+                        Lost & Ground Coffee Face Scrub brings the pleasure
+                        of a coffee break to your skincare routine. Its richly
+                        textured formula uses coffee grounds to exfoliate the
+                        skin’s surface, leaving it feeling smoother and refreshed.
+                    </p>
+                </div>
+
+                <div class="about-cards">
+
+                    <div class="about-card">
+                        <span class="about-card-icon" aria-hidden="true">
+                            <i class="fa fa-leaf"></i>
+                        </span>
+                        <h3>Ingredients</h3>
+                        <p>
+                            Coffee at the heart, care in every detail.
+                            A richly textured scrub that brings a little
+                            pleasure to your everyday skincare ritual.
+                        </p>
+                    </div>
+
+                    <div class="about-card">
+                        <span class="about-card-icon" aria-hidden="true">
+                            <i class="fa fa-coffee"></i>
+                        </span>
+                        <h3>Our approach</h3>
+                        <p>
+                            A playful spirit. A thoughtful purpose.
+                            We’re about slowing down, enjoying the small
+                            things, and making time to feel a little more grounded.
+                        </p>
+                    </div>
+
+                    <div class="about-card">
+                        <span class="about-card-icon" aria-hidden="true">
+                            <i class="fa fa-cube"></i>
+                        </span>
+                        <h3>Packaging</h3>
+                        <p>
+                            An amber jar, a black lid, and a warm paper label
+                            with our colourful sunburst up front. Ingredients
+                            and directions sit neatly on the back.
+                        </p>
+                    </div>
+
+                </div>
+
+                <a class="about-button" href="#product">Explore Product</a>
+            </div>
+
+        </div>
+    </section>
+
+    <section class="Product py-5" id="product">
+        <div class="container py-4">
+
+            <div class="product-title mb-5">
+                <h2>Meet the <span>coffee</span> scrub</h2>
+                <h3>with a wild side</h3>
+            </div>
+
+            <div class="row align-items-center g-5">
+
+                <div class="col-lg-8">
+                    <div class="row align-items-center">
+
+                        <div class="col-3">
+                            <div class="product-thumbnails d-flex flex-column gap-3">
+
+                                <button type="button"
+                                        class="thumbnail selected"
+                                        aria-label="Show front view">
+                                    <img src="imgs/product.png" alt="Front view">
+                                </button>
+
+                                <button type="button"
+                                        class="thumbnail"
+                                        aria-label="Show back view">
+                                    <img src="imgs/productback.png" alt="Back view">
+                                </button>
+
+                            </div>
+                        </div>
+
+                        <div class="col-9">
+                            <img src="imgs/product.png"
+                                 alt="Lost & Ground coffee face scrub"
+                                 class="main-product">
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+
+                    <div class="product-description mb-4">
+                        <p>
+                            Lost & Ground Coffee Face Scrub brings the pleasure
+                            of a coffee break to your skincare routine. Its richly
+                            textured formula uses coffee grounds to exfoliate
+                            the skin’s surface, leaving it feeling smoother
+                            and refreshed.
+                        </p>
+                    </div>
+
+                    <div class="product-price mb-4">
+                        <h3>Price</h3>
+                        <p>£40</p>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label for="quantity" class="quantity-label">
+                            Quantity
+                        </label>
+
+                        <span class="stock rounded-pill px-3 py-1">
+                            In Stock
+                        </span>
+                    </div>
+
+                    <div class="quantity-box d-flex align-items-center">
+
+                        <button type="button" aria-label="Decrease quantity">
+                            −
+                        </button>
+
+                        <input type="number"
+                               id="quantity"
+                               min="1"
+                               max="99"
+                               value="1">
+
+                        <button type="button" aria-label="Increase quantity">
+                            +
+                        </button>
+
+                    </div>
+
+                    <button type="button" class="btn basket-button w-100 mt-3">
+                        Add to basket
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="product-details mt-5">
+
+                <details id="ingredients">
+                    <summary>
+                        Ingredients
+                        <span aria-hidden="true">+</span>
+                    </summary>
+
+                    <p>
+                        The full ingredient list will be added once
+                        the final formula is confirmed.
+                    </p>
+                </details>
+
+                <details>
+                    <summary>
+                        How to use
+                        <span aria-hidden="true">+</span>
+                    </summary>
+
+                    <p>
+                        The product’s confirmed directions will be added here.
+                    </p>
+                </details>
+
+            </div>
+
+        </div>
+    </section>
+
+    <section class="Contact py-5" id="contact">
+        <div class="container py-4">
+            <div class="row align-items-center g-5">
+
+                <div class="col-lg-6">
+                    <div class="contact-title">
+                        <h2>Let’s get in touch!</h2>
+
+                        <p>
+                            We are always happy<br>
+                            to help you and<br>
+                            answer your questions.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <form class="contact-form">
+
+                        <div class="mb-4">
+                            <label for="contact-name" class="form-label">
+                                Your Name
+                            </label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   id="contact-name"
+                                   name="name"
+                                   placeholder="Your name"
+                                   autocomplete="name"
+                                   required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="contact-message" class="form-label">
+                                Message
+                            </label>
+
+                            <textarea class="form-control"
+                                      id="contact-message"
+                                      name="message"
+                                      rows="4"
+                                      placeholder="Write your message here"
+                                      required></textarea>
+                        </div>
+
+                        <a href="" class="btn contact-button px-4 py-2">
+                            Send Message
+                        </a>
+
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <footer class="Footer py-5">
+        <div class="container py-4">
+            <div class="row g-4">
+
+                <div class="col-lg-4">
+                    <div class="footer-logo">
+                        <a href="#home">
+                            <img src="imgs/footerlogo.png"
+                                 alt="Lost & Ground logo">
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-2">
+                    <h3>Sections</h3>
+
+                    <div class="footer-links d-flex flex-column align-items-start gap-2">
+                        <a href="#home">Home</a>
+                        <a href="#about">About</a>
+                        <a href="#product">Product</a>
+                        <a href="#contact">Contact</a>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <h3>Legal</h3>
+
+                    <div class="footer-links d-flex flex-column align-items-start gap-2">
+                        <a href="terms.html">Terms &amp; Conditions</a>
+                        <a href="#ingredients">Ingredients</a>
+                        <a href="privacy.html">Privacy Policy</a>
+                    </div>
+                </div>
+
+                <div class="col-lg-3">
+                    <div class="footer-social d-flex gap-3">
+
+                        <a href="https://www.facebook.com/" aria-label="Facebook">
+                            <i class="fa fa-facebook" aria-hidden="true"></i>
+                        </a>
+
+                        <a href="https://www.instagram.com/" aria-label="Instagram">
+                            <i class="fa fa-instagram" aria-hidden="true"></i>
+                        </a>
+
+                        <a href="https://www.youtube.com/" aria-label="YouTube">
+                            <i class="fa fa-youtube-play" aria-hidden="true"></i>
+                        </a>
+
+                        <a href="https://www.linkedin.com/" aria-label="LinkedIn">
+                            <i class="fa fa-linkedin" aria-hidden="true"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+    <script src="auth.js"></script>
+    <script src="basket.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>

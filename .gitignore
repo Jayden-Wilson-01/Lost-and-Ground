@@ -1,0 +1,5 @@
+node_modules
+.env
+.DS_Store 
+
+# DS_Store is for the MacOS users in our team. That stores icon positions and stuff and just adds useless clutter.

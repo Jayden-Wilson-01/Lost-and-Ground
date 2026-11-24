@@ -1,0 +1,370 @@
+/* ==========================================================================
+   Login / Sign up / Forgotten password pages
+   Uses the same colours and fonts as style.css
+   ========================================================================== */
+
+.Auth {
+    background-color: #F6EBD6;
+    padding: 70px 0;
+}
+
+.auth-card {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    max-width: 980px;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid #E8D2AF;
+    border-radius: 16px;
+    background-color: #FDFBF8;
+    box-shadow: 0 20px 45px -28px rgb(87 52 46 / 45%);
+}
+
+.auth-aside {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 50px 40px;
+    background-color: #F6EBD6;
+    text-align: center;
+}
+
+.auth-aside img {
+    display: block;
+    width: 100%;
+    max-width: 200px;
+    height: auto;
+    margin-bottom: 28px;
+}
+
+.auth-aside h2 {
+    margin: 0 0 10px;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 1.8rem;
+    line-height: 1.15;
+    color: #57342E;
+}
+
+.auth-aside h2 span {
+    color: #B24F1E;
+}
+
+.auth-aside p {
+    margin: 0;
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: #333333;
+}
+
+.auth-body {
+    padding: 50px 48px;
+}
+
+.auth-body h1 {
+    margin: 0 0 8px;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: clamp(2rem, 3.5vw, 2.6rem);
+    line-height: 1.1;
+    color: #57342E;
+}
+
+.auth-intro {
+    margin: 0 0 28px;
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: #555555;
+}
+
+/* ---------- Form fields (same look as the contact form) ---------- */
+
+.auth-form .form-label {
+    margin-bottom: 6px;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 1.15rem;
+    color: #57342E;
+}
+
+.auth-form .form-control {
+    padding: 12px 16px;
+    border: 1px solid #E8D2AF;
+    border-radius: 6px;
+    background-color: #FAF6EE;
+    font-family: Arial, sans-serif;
+    font-size: 1rem;
+    color: #57342E;
+}
+
+.auth-form .form-control:focus {
+    border-color: #B24F1E;
+    background-color: #FDFBF8;
+    box-shadow: 0 0 0 3px rgb(178 79 30 / 15%);
+}
+
+.auth-form .form-control.is-invalid {
+    border-color: #B3261E;
+    background-image: none;
+}
+
+.auth-form .invalid-feedback {
+    font-family: Arial, sans-serif;
+    font-size: 0.85rem;
+    color: #B3261E;
+}
+
+.password-field {
+    position: relative;
+}
+
+.password-field .form-control {
+    padding-right: 52px;
+}
+
+.toggle-password {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    background-color: transparent;
+    color: #B24F1E;
+    cursor: pointer;
+}
+
+.toggle-password:hover,
+.toggle-password:focus-visible {
+    color: #57342E;
+}
+
+.toggle-password:focus-visible {
+    outline: 2px solid #B24F1E;
+    outline-offset: -4px;
+    border-radius: 6px;
+}
+
+/* Password strength meter */
+.strength {
+    height: 6px;
+    margin-top: 10px;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: #EFE2CB;
+}
+
+.strength span {
+    display: block;
+    width: 0;
+    height: 100%;
+    transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.form-hint {
+    margin-top: 6px;
+    font-family: Arial, sans-serif;
+    font-size: 0.85rem;
+    color: #666666;
+}
+
+.auth-form .form-check-input {
+    border-color: #C9B08A;
+}
+
+.auth-form .form-check-input:checked {
+    border-color: #B24F1E;
+    background-color: #B24F1E;
+}
+
+.auth-form .form-check-input:focus {
+    border-color: #B24F1E;
+    box-shadow: 0 0 0 3px rgb(178 79 30 / 15%);
+}
+
+.auth-form .form-check-input.is-invalid {
+    border-color: #B3261E;
+}
+
+.auth-form .form-check-label {
+    font-family: Arial, sans-serif;
+    font-size: 0.95rem;
+    color: #333333;
+}
+
+.auth-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ---------- Buttons and links ---------- */
+
+.auth-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 22px;
+    border: 1px solid #B24F1E;
+    border-radius: 6px;
+    background-color: #B24F1E;
+    font-family: Arial, sans-serif;
+    font-size: 1rem;
+    text-decoration: none;
+    color: #F6EBD6;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.auth-button:hover,
+.auth-button:focus-visible {
+    border-color: #57342E;
+    background-color: #57342E;
+    color: #F6EBD6;
+}
+
+.auth-button:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.auth-button.outline {
+    background-color: transparent;
+    color: #B24F1E;
+}
+
+.auth-button.outline:hover,
+.auth-button.outline:focus-visible {
+    background-color: #B24F1E;
+    color: #F6EBD6;
+}
+
+.auth-link {
+    font-family: Arial, sans-serif;
+    font-size: 0.95rem;
+    color: #B24F1E;
+}
+
+.auth-link:hover,
+.auth-link:focus-visible {
+    color: #57342E;
+}
+
+.auth-switch {
+    margin: 26px 0 0;
+    font-family: Arial, sans-serif;
+    font-size: 0.95rem;
+    text-align: center;
+    color: #333333;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+
+/* ---------- Messages ---------- */
+
+.auth-alert {
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-family: Arial, sans-serif;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.auth-alert.error {
+    border: 1px solid #E7B4AE;
+    background-color: #FBECEA;
+    color: #8C1D16;
+}
+
+.auth-alert.success {
+    border: 1px solid #BFD8B8;
+    background-color: #EEF6EC;
+    color: #2F5E28;
+}
+
+.auth-done {
+    text-align: center;
+}
+
+.auth-done .fa {
+    font-size: 3rem;
+    color: #B24F1E;
+}
+
+.auth-done h2 {
+    margin: 16px 0 10px;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 1.7rem;
+    color: #57342E;
+}
+
+.auth-done p {
+    margin: 0 0 24px;
+    font-family: Arial, sans-serif;
+    line-height: 1.6;
+    color: #333333;
+}
+
+/* Small dot on the account icon when someone is logged in */
+.otherlinks a.logged-in {
+    position: relative;
+}
+
+.otherlinks a.logged-in::after {
+    content: "";
+    position: absolute;
+    top: 8px;
+    right: 6px;
+    width: 9px;
+    height: 9px;
+    border: 2px solid #F6EBD6;
+    border-radius: 50%;
+    background-color: #4F8A3C;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 991.98px) {
+    .auth-body {
+        padding: 40px 32px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .Auth {
+        padding: 30px 0 40px;
+    }
+
+    .auth-card {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .auth-aside {
+        display: none;
+    }
+
+    .auth-body {
+        padding: 32px 22px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .Auth > .container {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+}

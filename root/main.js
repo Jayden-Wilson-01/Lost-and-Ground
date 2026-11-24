@@ -181,79 +181,82 @@ thumbnails.forEach(function (thumbnail) {
 
 const quantityInput = document.getElementById("quantity");
 
-const decreaseButton = document.querySelector(
-    ".Product .quantity-box button:first-child"
-);
+// Only run on pages that have the product section (not login / sign up)
+if (quantityInput) {
+    const decreaseButton = document.querySelector(
+        ".Product .quantity-box button:first-child"
+    );
 
-const increaseButton = document.querySelector(
-    ".Product .quantity-box button:last-child"
-);
+    const increaseButton = document.querySelector(
+        ".Product .quantity-box button:last-child"
+    );
 
-const priceText = document.querySelector(".Product .product-price p");
+    const priceText = document.querySelector(".Product .product-price p");
 
-const unitPrice = 40;
-const minimumQuantity = Number(quantityInput.min) || 1;
-const maximumQuantity = Number(quantityInput.max) || 99;
+    const unitPrice = 40;
+    const minimumQuantity = Number(quantityInput.min) || 1;
+    const maximumQuantity = Number(quantityInput.max) || 99;
 
-priceText.setAttribute("aria-live", "polite");
+    priceText.setAttribute("aria-live", "polite");
 
-function getQuantity() {
-    let quantity = Number(quantityInput.value);
+    function getQuantity() {
+        let quantity = Number(quantityInput.value);
 
-    if (!Number.isFinite(quantity)) {
-        quantity = minimumQuantity;
+        if (!Number.isFinite(quantity)) {
+            quantity = minimumQuantity;
+        }
+
+        quantity = Math.floor(quantity);
+
+        return Math.min(
+            maximumQuantity,
+            Math.max(minimumQuantity, quantity)
+        );
     }
 
-    quantity = Math.floor(quantity);
+    function updatePrice(quantity) {
+        const totalPrice = unitPrice * quantity;
 
-    return Math.min(
-        maximumQuantity,
-        Math.max(minimumQuantity, quantity)
-    );
-}
+        priceText.textContent = totalPrice.toLocaleString("en-GB", {
+            style: "currency",
+            currency: "GBP"
+        });
 
-function updatePrice(quantity) {
-    const totalPrice = unitPrice * quantity;
+        decreaseButton.disabled = quantity <= minimumQuantity;
+        increaseButton.disabled = quantity >= maximumQuantity;
+    }
 
-    priceText.textContent = totalPrice.toLocaleString("en-GB", {
-        style: "currency",
-        currency: "GBP"
+    function updateProduct() {
+        const quantity = getQuantity();
+
+        quantityInput.value = quantity;
+
+        updatePrice(quantity);
+    }
+
+    decreaseButton.addEventListener("click", function () {
+        quantityInput.value = getQuantity() - 1;
+
+        updateProduct();
     });
 
-    decreaseButton.disabled = quantity <= minimumQuantity;
-    increaseButton.disabled = quantity >= maximumQuantity;
+    increaseButton.addEventListener("click", function () {
+        quantityInput.value = getQuantity() + 1;
+
+        updateProduct();
+    });
+
+    quantityInput.addEventListener("input", function () {
+        if (quantityInput.value === "") {
+            return;
+        }
+
+        updatePrice(getQuantity());
+    });
+
+    quantityInput.addEventListener("change", function () {
+        updateProduct();
+    });
+
+    updateProduct();
 }
-
-function updateProduct() {
-    const quantity = getQuantity();
-
-    quantityInput.value = quantity;
-
-    updatePrice(quantity);
-}
-
-decreaseButton.addEventListener("click", function () {
-    quantityInput.value = getQuantity() - 1;
-
-    updateProduct();
-});
-
-increaseButton.addEventListener("click", function () {
-    quantityInput.value = getQuantity() + 1;
-
-    updateProduct();
-});
-
-quantityInput.addEventListener("input", function () {
-    if (quantityInput.value === "") {
-        return;
-    }
-
-    updatePrice(getQuantity());
-});
-
-quantityInput.addEventListener("change", function () {
-    updateProduct();
-});
-
-updateProduct();

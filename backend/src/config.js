@@ -7,23 +7,31 @@ function temporarySecret() {
   return randomBytes(48).toString('hex');
 }
 
-function required(name) {
-  const value = process.env[name];
-  if (!value) throw new Error(`Missing required environment variable: ${name}`);
-  return value;
+const isProduction = process.env.NODE_ENV === 'production';
+
+function jwtSecret() {
+  const secret = process.env.JWT_SECRET;
+  if (secret) return secret;
+  // A random fallback is fine while developing, but on a live site it would log everyone out on each restart
+  if (isProduction) throw new Error('JWT_SECRET must be set when NODE_ENV=production');
+  return temporarySecret();
 }
 
 export const config = {
   port: Number(process.env.PORT || 3000),
   // Leave unset to use the built-in local database (see db.js)
   databaseUrl: process.env.DATABASE_URL || null,
-  jwtSecret: process.env.JWT_SECRET || temporarySecret(),
+  jwtSecret: jwtSecret(),
+  isProduction,
+  // Set TRUST_PROXY=1 when the API sits behind a reverse proxy/host (so rate limits use the real visitor IP)
+  trustProxy: process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) : false,
+  // Login lockout: this many wrong passwords locks the account for this many minutes
+  maxFailedLogins: Number(process.env.MAX_FAILED_LOGINS || 5),
+  lockoutMinutes: Number(process.env.LOCKOUT_MINUTES || 15),
   // One or more comma-separated origins, e.g. "http://127.0.0.1:5500,http://localhost:5500"
   corsOrigin: (process.env.CORS_ORIGIN || 'http://127.0.0.1:5500,http://localhost:5500')
     .split(',')
     .map((origin) => origin.trim()),
   // Where the frontend is served; used to build links in emails (e.g. password reset)
   appUrl: (process.env.APP_URL || 'http://127.0.0.1:5500/root').replace(/\/+$/, ''),
-  // Temporary until the userbase code is implemented
-  devUserId: Number(process.env.DEV_USER_ID || 2),
-};
+};

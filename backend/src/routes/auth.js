@@ -13,13 +13,12 @@ import { validate } from '../middleware/validate.js';
 // OWASP-recommended argon2id settings (same parameters as the hashes in seed.sql)
 const HASH_OPTIONS = { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 };
 
-const MAX_FAILED_LOGINS = 5;
 const RESET_LINK_MINUTES = 30;
 
 const EMAIL_TAKEN = 'An account with that email already exists';
-const LOGIN_FAILED = "That email and password don't match. Please try again.";
-const ACCOUNT_LOCKED =
-  'This account has been locked after too many failed login attempts. Use "Forgotten password?" to reset your password and unlock it.';
+const LOGIN_FAILED =
+  `That email and password don't match. Please try again. After ${config.maxFailedLogins} wrong attempts the account is locked for ${config.lockoutMinutes} minutes.`;
+const ACCOUNT_LOCKED = `This account is temporarily locked after too many failed login attempts. Try again in ${config.lockoutMinutes} minutes, or use "Forgotten password?" to reset your password and unlock it now.`;
 const RESET_LINK_INVALID = 'This reset link is invalid or has expired. Please request a new one.';
 
 // Missing field -> "is required"; wrong type (number, boolean, ...) -> "must be text"
@@ -96,26 +95,36 @@ router.post('/login', limiter(), validate(loginSchema), async (req, res) => {
   // Same message for "no account" and "wrong password" so the API doesn't reveal which emails are registered
   if (!user) throw new HttpError(401, LOGIN_FAILED);
 
-  // Locked accounts stay locked even with the right password, until the password is reset
-  if (user.locked_at) throw new HttpError(423, ACCOUNT_LOCKED);
+  // A lock lasts config.lockoutMinutes. After that the account works again and the failure count starts over
+  const lockActive = user.locked_at && Date.now() - new Date(user.locked_at).getTime() < config.lockoutMinutes * 60 * 1000;
+  const lockExpired = Boolean(user.locked_at) && !lockActive;
+
+  if (lockActive) {
+    // Only someone who knows the right password is told the account is locked; everyone else gets the usual
+    // "doesn't match" message, so the lock can't be used to find out which emails are registered
+    throw new HttpError(valid ? 423 : 401, valid ? ACCOUNT_LOCKED : LOGIN_FAILED);
+  }
 
   if (!valid) {
-    const { rows: [updated] } = await query(
+    await query(
       `UPDATE users
-       SET failed_login_attempts = failed_login_attempts + 1,
-           locked_at = CASE WHEN failed_login_attempts + 1 >= $2 THEN now() ELSE locked_at END
-       WHERE user_id = $1
-       RETURNING locked_at`,
-      [user.user_id, MAX_FAILED_LOGINS],
+       SET failed_login_attempts = CASE WHEN $3::boolean THEN 1 ELSE failed_login_attempts + 1 END,
+           locked_at = CASE WHEN (CASE WHEN $3::boolean THEN 1 ELSE failed_login_attempts + 1 END) >= $2::int
+                            THEN now() ELSE NULL END
+       WHERE user_id = $1`,
+      [user.user_id, config.maxFailedLogins, lockExpired],
     );
-    if (updated.locked_at) throw new HttpError(423, ACCOUNT_LOCKED);
     throw new HttpError(401, LOGIN_FAILED);
   }
 
-  await query('UPDATE users SET failed_login_attempts = 0 WHERE user_id = $1 AND failed_login_attempts <> 0', [user.user_id]);
+  await query(
+    `UPDATE users SET failed_login_attempts = 0, locked_at = NULL
+     WHERE user_id = $1 AND (failed_login_attempts <> 0 OR locked_at IS NOT NULL)`,
+    [user.user_id],
+  );
 
   const token = jwt.sign({ sub: String(user.user_id), role: user.role }, config.jwtSecret, {
-    expiresIn: remember ? '30d' : '12h',
+    expiresIn: remember ? '7d' : '12h',
   });
   res.json({
     token,

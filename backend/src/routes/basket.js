@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { withTransaction } from '../db.js';
 import { HttpError } from '../errors.js';
-import { currentUser } from '../middleware/currentUser.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 import { validate } from '../middleware/validate.js';
 
 // js isnt the best with money, so we store prices in pence and convert to pounds to prevent floating point errors
@@ -10,7 +10,7 @@ const toPence = (value) => Math.round(Number(value) * 100);
 const fromPence = (pence) => (pence / 100).toFixed(2);
 
 const router = Router();
-router.use(currentUser); // TODO: swap for a real login check when the user system returns
+router.use(requireAuth); // every basket route needs a logged-in user
 
 const qty = z.number().int().min(1).max(99);
 const itemId = z.object({ itemId: z.coerce.number().int().positive() });

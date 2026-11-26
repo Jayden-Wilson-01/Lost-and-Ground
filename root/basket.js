@@ -1,7 +1,7 @@
 /* ==========================================================================
    Basket drawer. The basket is stored in the database through the back end
-   API (see api.js). There is no login right now, so the back end uses one
-   fixed test user's basket.
+   API (see api.js). You need to be logged in: api.js sends your login token
+   and the back end uses it to find your basket.
    ========================================================================== */
 
 (function () {
@@ -105,6 +105,13 @@
     /* ---------- Back end calls ---------- */
 
     async function refresh() {
+        // Logged out: nothing to fetch, show an empty basket
+        if (!getSession()) {
+            basket = { items: [], subtotal: "0.00" };
+            render();
+            return;
+        }
+
         try {
             basket = await api("/basket");
             render();
@@ -249,6 +256,12 @@
         addButton.addEventListener("click", async function () {
             const quantity = Math.min(MAX_QUANTITY, Math.max(1, Math.floor(Number(quantityInput.value)) || 1));
 
+            // Baskets belong to accounts, so guests log in first and come back to an open basket
+            if (!getSession()) {
+                window.location.href = "login.html?next=checkout";
+                return;
+            }
+
             addButton.disabled = true;
             clearMessages();
 
@@ -259,6 +272,7 @@
                 addedMessage.hidden = false;
             } catch (error) {
                 showError(error.message);
+                refresh(); // picks up a logged-out state if the token was rejected
             }
 
             addButton.disabled = false;
@@ -271,4 +285,4 @@
 
     render();
     refresh();
-})();
+})();

@@ -1,12 +1,12 @@
 /*
-   Lost & Ground: login, sign up and forgotten password
+   Lost & Ground: login, sign up, forgotten password and reset password
 
-   PROTOTYPE ONLY */
+   All forms talk to the backend API (see backend/src/routes/auth.js) */
 
 (function () {
     "use strict";
 
-    const USERS_KEY = "lg-users";
+    const API_URL = "http://localhost:3000/api";
     const SESSION_KEY = "lg-session";
     const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -30,89 +30,66 @@
         }
     }
 
-    function wait(ms) {
-        return new Promise(function (resolve) {
-            setTimeout(resolve, ms);
-        });
-    }
-
     function normaliseEmail(email) {
         return email.trim().toLowerCase();
     }
 
-    function randomSalt() {
-        const bytes = new Uint8Array(16);
-        crypto.getRandomValues(bytes);
-        return Array.from(bytes, function (b) {
-            return b.toString(16).padStart(2, "0");
-        }).join("");
-    }
+    /* ---------- Account API ---------- */
 
-    async function hashPassword(password, salt) {
-        const data = new TextEncoder().encode(salt + password);
+    // POSTs JSON to the API and returns the parsed response, or throws an Error
+    // with a message that can be shown to the user.
+    async function postJSON(path, body) {
+        let response;
 
-        if (window.crypto && crypto.subtle) {
-            const buffer = await crypto.subtle.digest("SHA-256", data);
-            return Array.from(new Uint8Array(buffer), function (b) {
-                return b.toString(16).padStart(2, "0");
-            }).join("");
+        try {
+            response = await fetch(API_URL + path, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+            });
+        } catch (error) {
+            throw new Error("We couldn't reach the server. Check your connection and try again.");
         }
 
-        // Fallback for browsers that block crypto.subtle on local files
-        let hash = 5381;
-        data.forEach(function (byte) {
-            hash = ((hash << 5) + hash + byte) >>> 0;
-        });
-        return "fallback-" + hash.toString(16);
-    }
+        const data = await response.json().catch(function () { return {}; });
 
-    /* ---------- Account storage (swap for API calls later) ---------- */
+        if (!response.ok) {
+            const detail = data.details && data.details[0] && data.details[0].message;
+            const error = new Error(detail || data.error || "Something went wrong. Please try again.");
+            error.status = response.status;
+            throw error;
+        }
 
-    function getUsers() {
-        return readJSON(localStorage, USERS_KEY, {});
+        return data;
     }
 
     async function createAccount(details) {
-        await wait(700); // pretend network delay
-
-        const users = getUsers();
-        const email = normaliseEmail(details.email);
-
-        if (users[email]) {
-            throw new Error("An account with that email already exists. Try logging in instead.");
-        }
-
-        const salt = randomSalt();
-
-        users[email] = {
-            firstName: details.firstName.trim(),
-            lastName: details.lastName.trim(),
-            newsletter: details.newsletter,
-            salt: salt,
-            passwordHash: await hashPassword(details.password, salt),
-            createdAt: new Date().toISOString()
-        };
-
-        if (!writeJSON(localStorage, USERS_KEY, users)) {
-            throw new Error("Your browser blocked saving the account. Try a different browser.");
+        try {
+            await postJSON("/auth/register", {
+                first_name: details.firstName.trim(),
+                last_name: details.lastName.trim(),
+                email: normaliseEmail(details.email),
+                password: details.password
+            });
+        } catch (error) {
+            if (error.status === 409) {
+                throw new Error("An account with that email already exists. Try logging in instead.");
+            }
+            throw error;
         }
     }
 
     async function logIn(email, password, remember) {
-        await wait(700);
-
-        const user = getUsers()[normaliseEmail(email)];
-        const hash = user ? await hashPassword(password, user.salt) : null;
-
-        // Same message for "no account" and "wrong password" so the form
-        // doesn't reveal which emails have accounts.
-        if (!user || hash !== user.passwordHash) {
-            throw new Error("That email and password don't match. Please try again.");
-        }
+        const data = await postJSON("/auth/login", {
+            email: normaliseEmail(email),
+            password: password,
+            remember: remember
+        });
 
         const session = {
-            email: normaliseEmail(email),
-            firstName: user.firstName
+            email: data.user.email,
+            firstName: data.user.first_name,
+            token: data.token
         };
 
         // "Remember me" keeps you logged in after closing the browser
@@ -123,9 +100,12 @@
     }
 
     async function requestPasswordReset(email) {
-        await wait(900);
-        // A real backend would email a one-time reset link here.
+        await postJSON("/auth/forgot-password", { email: normaliseEmail(email) });
         return normaliseEmail(email);
+    }
+
+    async function resetPassword(token, password) {
+        await postJSON("/auth/reset-password", { token: token, password: password });
     }
 
     function getSession() {
@@ -214,6 +194,78 @@
                 check();
             }
         });
+    }
+
+    /* ---------- New password + confirm fields (sign up and reset pages) ---------- */
+
+    const STRENGTH_LEVELS = [
+        { text: "Use at least 8 characters, including a letter and a number.", colour: "transparent", width: "0%" },
+        { text: "Strength: weak", colour: "#B3261E", width: "25%" },
+        { text: "Strength: okay", colour: "#D27A2C", width: "50%" },
+        { text: "Strength: good", colour: "#8A8F2B", width: "75%" },
+        { text: "Strength: strong", colour: "#4F8A3C", width: "100%" }
+    ];
+
+    function strengthOf(value) {
+        if (!value) {
+            return 0;
+        }
+
+        let score = 0;
+        if (value.length >= 8) score++;
+        if (/[a-z]/i.test(value) && /\d/.test(value)) score++;
+        if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score++;
+        if (/[^A-Za-z0-9]/.test(value) || value.length >= 12) score++;
+
+        return Math.max(1, score);
+    }
+
+    // Wires up the strength meter and live checks; returns the check functions for the submit handler
+    function setUpNewPassword(password, confirm) {
+        const bar = document.querySelector(".strength span");
+        const hint = document.getElementById("password-hint");
+
+        function updateStrength() {
+            const level = STRENGTH_LEVELS[strengthOf(password.value)];
+            bar.style.width = level.width;
+            bar.style.backgroundColor = level.colour;
+            hint.textContent = level.text;
+        }
+
+        function checkPassword() {
+            const value = password.value;
+
+            if (!value) {
+                return setError(password, "Please create a password.");
+            }
+
+            if (value.length < 8 || !/[a-z]/i.test(value) || !/\d/.test(value)) {
+                return setError(password, "Your password needs at least 8 characters, including a letter and a number.");
+            }
+
+            return setError(password, "");
+        }
+
+        function checkConfirm() {
+            if (!confirm.value) {
+                return setError(confirm, "Please type your password again.");
+            }
+
+            return setError(confirm, confirm.value === password.value ? "" : "Passwords don't match.");
+        }
+
+        password.addEventListener("input", function () {
+            updateStrength();
+            if (confirm.value) {
+                checkConfirm();
+            }
+        });
+
+        liveCheck(password, checkPassword);
+        liveCheck(confirm, checkConfirm);
+        updateStrength();
+
+        return { checkPassword: checkPassword, checkConfirm: checkConfirm };
     }
 
     /* ---------- Show / hide password buttons ---------- */
@@ -340,79 +392,17 @@
         const password = document.getElementById("signup-password");
         const confirm = document.getElementById("confirm-password");
         const terms = document.getElementById("terms");
-        const newsletter = document.getElementById("newsletter");
         const alert = document.getElementById("signup-alert");
         const button = signupForm.querySelector('button[type="submit"]');
-        const bar = document.querySelector(".strength span");
-        const hint = document.getElementById("password-hint");
-
-        const levels = [
-            { text: "Use at least 8 characters, including a letter and a number.", colour: "transparent", width: "0%" },
-            { text: "Strength: weak", colour: "#B3261E", width: "25%" },
-            { text: "Strength: okay", colour: "#D27A2C", width: "50%" },
-            { text: "Strength: good", colour: "#8A8F2B", width: "75%" },
-            { text: "Strength: strong", colour: "#4F8A3C", width: "100%" }
-        ];
-
-        function strengthOf(value) {
-            if (!value) {
-                return 0;
-            }
-
-            let score = 0;
-            if (value.length >= 8) score++;
-            if (/[a-z]/i.test(value) && /\d/.test(value)) score++;
-            if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score++;
-            if (/[^A-Za-z0-9]/.test(value) || value.length >= 12) score++;
-
-            return Math.max(1, score);
-        }
-
-        function updateStrength() {
-            const level = levels[strengthOf(password.value)];
-            bar.style.width = level.width;
-            bar.style.backgroundColor = level.colour;
-            hint.textContent = level.text;
-        }
-
-        function checkPassword() {
-            const value = password.value;
-
-            if (!value) {
-                return setError(password, "Please create a password.");
-            }
-
-            if (value.length < 8 || !/[a-z]/i.test(value) || !/\d/.test(value)) {
-                return setError(password, "Your password needs at least 8 characters, including a letter and a number.");
-            }
-
-            return setError(password, "");
-        }
-
-        function checkConfirm() {
-            if (!confirm.value) {
-                return setError(confirm, "Please type your password again.");
-            }
-
-            return setError(confirm, confirm.value === password.value ? "" : "Passwords don't match.");
-        }
+        const { checkPassword, checkConfirm } = setUpNewPassword(password, confirm);
 
         function checkTerms() {
             return setError(terms, terms.checked ? "" : "You need to agree to the terms to create an account.");
         }
 
-        password.addEventListener("input", function () {
-            updateStrength();
-            if (confirm.value) {
-                checkConfirm();
-            }
-        });
-
         liveCheck(firstName, function () { checkRequired(firstName, "Please enter your first name."); });
         liveCheck(lastName, function () { checkRequired(lastName, "Please enter your last name."); });
         liveCheck(email, function () { checkEmail(email); });
-        liveCheck(password, checkPassword);
-        liveCheck(confirm, checkConfirm);
         terms.addEventListener("change", checkTerms);
 
         signupForm.addEventListener("submit", async function (event) {
@@ -440,8 +430,7 @@
                     firstName: firstName.value,
                     lastName: lastName.value,
                     email: email.value,
-                    password: password.value,
-                    newsletter: newsletter.checked
+                    password: password.value
                 });
                 showAlert(alert, "success", "Welcome to Lost & Ground, " + firstName.value.trim() + "! Taking you to log in…");
                 setTimeout(function () {
@@ -452,8 +441,6 @@
                 showAlert(alert, "error", error.message);
             }
         });
-
-        updateStrength();
     }
 
     /* ---------- Forgotten password page ---------- */
@@ -465,11 +452,13 @@
         const button = forgotForm.querySelector('button[type="submit"]');
         const formContent = document.getElementById("forgot-content");
         const done = document.getElementById("reset-sent");
+        const alert = document.getElementById("forgot-alert");
 
         liveCheck(email, function () { checkEmail(email); });
 
         forgotForm.addEventListener("submit", async function (event) {
             event.preventDefault();
+            alert.hidden = true;
 
             if (!checkEmail(email)) {
                 email.focus();
@@ -477,7 +466,16 @@
             }
 
             setLoading(button, true, "Sending link…");
-            const sentTo = await requestPasswordReset(email.value);
+
+            let sentTo;
+            try {
+                sentTo = await requestPasswordReset(email.value);
+            } catch (error) {
+                setLoading(button, false);
+                showAlert(alert, "error", error.message);
+                return;
+            }
+
             setLoading(button, false);
 
             // Same message whether or not the account exists
@@ -493,6 +491,51 @@
             done.hidden = true;
             formContent.hidden = false;
             email.focus();
+        });
+    }
+
+    /* ---------- Reset password page (opened from the emailed link) ---------- */
+
+    const resetForm = document.getElementById("reset-form");
+
+    if (resetForm) {
+        const password = document.getElementById("new-password");
+        const confirm = document.getElementById("confirm-password");
+        const alert = document.getElementById("reset-alert");
+        const button = resetForm.querySelector('button[type="submit"]');
+        const formContent = document.getElementById("reset-content");
+        const done = document.getElementById("reset-done");
+        const token = new URLSearchParams(window.location.search).get("token");
+        const { checkPassword, checkConfirm } = setUpNewPassword(password, confirm);
+
+        if (!token) {
+            showAlert(alert, "error", "This reset link is incomplete. Please request a new one.");
+            button.disabled = true;
+        }
+
+        resetForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            alert.hidden = true;
+
+            const valid = [checkPassword(), checkConfirm()].every(Boolean);
+
+            if (!valid) {
+                focusFirstError(resetForm);
+                return;
+            }
+
+            setLoading(button, true, "Changing password…");
+
+            try {
+                await resetPassword(token, password.value);
+                clearSession();
+                formContent.hidden = true;
+                done.hidden = false;
+                done.focus();
+            } catch (error) {
+                setLoading(button, false);
+                showAlert(alert, "error", error.message);
+            }
         });
     }
 })();

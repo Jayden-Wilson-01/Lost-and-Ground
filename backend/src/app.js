@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { errorHandler } from './errors.js';
+import authRoutes from './routes/auth.js';
 import basketRoutes from './routes/basket.js';
 import productRoutes from './routes/products.js';
 
@@ -13,6 +14,7 @@ app.use(cors({ origin: config.corsOrigin }));
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
+app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/basket', basketRoutes);
 

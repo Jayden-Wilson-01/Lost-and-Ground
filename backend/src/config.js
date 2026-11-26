@@ -18,8 +18,10 @@ export const config = {
   // Leave unset to use the built-in local database (see db.js)
   databaseUrl: process.env.DATABASE_URL || null,
   jwtSecret: process.env.JWT_SECRET || temporarySecret(),
-  // One or more comma-separated origins, e.g. "http://localhost:5500,http://127.0.0.1:5500"
-  corsOrigin: (process.env.CORS_ORIGIN || 'http://localhost:5500,http://127.0.0.1:5500').split(',').map((o) => o.trim()),
+  // One or more comma-separated origins, e.g. "http://127.0.0.1:5500,http://localhost:5500"
+  corsOrigin: (process.env.CORS_ORIGIN || 'http://127.0.0.1:5500,http://localhost:5500')
+    .split(',')
+    .map((origin) => origin.trim()),
   // Where the frontend is served; used to build links in emails (e.g. password reset)
   appUrl: (process.env.APP_URL || 'http://127.0.0.1:5500/root').replace(/\/+$/, ''),
   // Temporary until the userbase code is implemented

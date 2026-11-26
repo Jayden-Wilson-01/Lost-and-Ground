@@ -1,109 +1,42 @@
 /* ==========================================================================
-
-   
-   FYI - PROTOTYPE ONLY: the basket is saved in this browser's localStorage.
+   Basket drawer. The basket is stored in the database through the back end
+   API (see api.js). There is no login right now, so the back end uses one
+   fixed test user's basket.
    ========================================================================== */
 
 (function () {
     "use strict";
 
-    const PRODUCT = {
-        id: "coffee-face-scrub",
-        name: "Coffee Face Scrub",
-        size: "120 ml",
-        price: 40,
-        image: "imgs/product.png"
-    };
-
+    const PRODUCT_ID = 1;                        // product_id in the products table
+    const PRODUCT_SIZE = "120 ml";               // not stored in the database
+    const PRODUCT_IMAGE = "imgs/product.png";    // the database only has a placeholder URL
     const MAX_QUANTITY = 99;
-    const GUEST_KEY = "lg-basket-guest";
-    const SESSION_KEY = "lg-session";
 
-    /* ---------- Storage ---------- */
+    let basket = { items: [], subtotal: "0.00" }; // latest basket from the API
 
-    function readJSON(storage, key, fallback) {
-        try {
-            const value = JSON.parse(storage.getItem(key));
-            return value === null ? fallback : value;
-        } catch (error) {
-            return fallback;
-        }
+    /* ---------- Helpers ---------- */
+
+    // Display only. The back end calculates the real totals.
+    function formatPrice(amount) {
+        return Number(amount).toLocaleString("en-GB", { style: "currency", currency: "GBP" });
     }
 
-    function writeJSON(key, value) {
-        try {
-            localStorage.setItem(key, JSON.stringify(value));
-        } catch (error) {
-            // storage unavailable
-        }
+    function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
     }
 
-    function getSession() {
-        return readJSON(sessionStorage, SESSION_KEY, null) ||
-            readJSON(localStorage, SESSION_KEY, null);
-    }
-
-    function basketKey() {
-        const session = getSession();
-        return session ? "lg-basket-" + session.email : GUEST_KEY;
-    }
-
-    function getBasket() {
-        return readJSON(localStorage, basketKey(), {});
-    }
-
-    function saveBasket(basket) {
-        writeJSON(basketKey(), basket);
-        render();
-    }
-
-    // Move a guest basket into the account basket after logging in
-    function mergeGuestBasket() {
-        const session = getSession();
-        const guest = readJSON(localStorage, GUEST_KEY, {});
-
-        if (!session || Object.keys(guest).length === 0) {
-            return;
-        }
-
-        const basket = getBasket();
-
-        Object.keys(guest).forEach(function (id) {
-            basket[id] = Math.min(MAX_QUANTITY, (basket[id] || 0) + guest[id]);
-        });
-
-        writeJSON(basketKey(), basket);
-        localStorage.removeItem(GUEST_KEY);
-    }
-
-    function countItems(basket) {
-        return Object.values(basket).reduce(function (total, qty) {
-            return total + qty;
+    function countItems() {
+        return basket.items.reduce(function (total, item) {
+            return total + item.quantity;
         }, 0);
     }
 
-    function formatPrice(amount) {
-        return amount.toLocaleString("en-GB", { style: "currency", currency: "GBP" });
-    }
-
-    /* ---------- Basket actions ---------- */
-
-    function addItem(id, quantity) {
-        const basket = getBasket();
-        basket[id] = Math.min(MAX_QUANTITY, (basket[id] || 0) + quantity);
-        saveBasket(basket);
-    }
-
-    function setQuantity(id, quantity) {
-        const basket = getBasket();
-
-        if (quantity <= 0) {
-            delete basket[id];
-        } else {
-            basket[id] = Math.min(MAX_QUANTITY, quantity);
-        }
-
-        saveBasket(basket);
+    function findItem() {
+        return basket.items.find(function (item) {
+            return item.product_id === PRODUCT_ID;
+        });
     }
 
     /* ---------- Drawer markup (added to every page) ---------- */
@@ -116,6 +49,7 @@
             </div>
             <div class="offcanvas-body">
                 <p class="basket-added" id="basket-added" role="status" hidden></p>
+                <p class="basket-message" id="basket-error" role="alert" hidden></p>
                 <div id="basket-items"></div>
                 <div class="basket-empty" id="basket-empty">
                     <i class="fa fa-shopping-bag" aria-hidden="true"></i>
@@ -141,6 +75,7 @@
     const footer = document.getElementById("basket-footer");
     const subtotal = document.getElementById("basket-subtotal");
     const addedMessage = document.getElementById("basket-added");
+    const errorMessage = document.getElementById("basket-error");
     const checkoutMessage = document.getElementById("basket-message");
     const bagLinks = document.querySelectorAll('.otherlinks a[href="#basket"]');
 
@@ -156,12 +91,65 @@
         }
     }
 
+    function clearMessages() {
+        addedMessage.hidden = true;
+        errorMessage.hidden = true;
+        checkoutMessage.hidden = true;
+    }
+
+    function showError(message) {
+        errorMessage.textContent = message;
+        errorMessage.hidden = false;
+    }
+
+    /* ---------- Back end calls ---------- */
+
+    async function refresh() {
+        try {
+            basket = await api("/basket");
+            render();
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+
+    async function addItem(quantity) {
+        basket = await api("/basket/items", {
+            method: "POST",
+            body: { product_id: PRODUCT_ID, quantity: quantity }
+        });
+        render();
+    }
+
+    async function setQuantity(itemId, quantity) {
+        basket = await api("/basket/items/" + itemId, {
+            method: "PATCH",
+            body: { quantity: quantity }
+        });
+        render();
+    }
+
+    async function removeItem(itemId) {
+        basket = await api("/basket/items/" + itemId, { method: "DELETE" });
+        render();
+    }
+
+    // Runs an action and shows any error (for example "Only 3 in stock") in the drawer
+    async function run(action) {
+        clearMessages();
+
+        try {
+            await action();
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+
     /* ---------- Render ---------- */
 
     function render() {
-        const basket = getBasket();
-        const count = countItems(basket);
-        const quantity = basket[PRODUCT.id] || 0;
+        const count = countItems();
+        const item = findItem();
 
         // Count badge on the bag icon
         bagLinks.forEach(function (link) {
@@ -179,24 +167,24 @@
             link.setAttribute("aria-label", "Shopping bag, " + count + (count === 1 ? " item" : " items"));
         });
 
-        // Items
-        if (quantity > 0) {
+        // Item
+        if (item) {
             itemsList.innerHTML = `
                 <div class="basket-item">
-                    <img src="${PRODUCT.image}" alt="">
+                    <img src="${PRODUCT_IMAGE}" alt="">
                     <div class="basket-item-info">
-                        <h3>${PRODUCT.name}</h3>
-                        <p>${PRODUCT.size} · ${formatPrice(PRODUCT.price)} each</p>
+                        <h3>${escapeHtml(item.name)}</h3>
+                        <p>${PRODUCT_SIZE} · ${formatPrice(item.price)} each</p>
                         <div class="basket-item-actions">
                             <div class="basket-qty">
-                                <button type="button" data-change="-1" aria-label="Decrease quantity"${quantity <= 1 ? " disabled" : ""}>−</button>
-                                <span aria-live="polite" aria-label="Quantity ${quantity}">${quantity}</span>
-                                <button type="button" data-change="1" aria-label="Increase quantity"${quantity >= MAX_QUANTITY ? " disabled" : ""}>+</button>
+                                <button type="button" data-change="-1" aria-label="Decrease quantity"${item.quantity <= 1 ? " disabled" : ""}>−</button>
+                                <span aria-live="polite" aria-label="Quantity ${item.quantity}">${item.quantity}</span>
+                                <button type="button" data-change="1" aria-label="Increase quantity"${item.quantity >= MAX_QUANTITY ? " disabled" : ""}>+</button>
                             </div>
                             <button type="button" class="basket-remove" data-remove>Remove</button>
                         </div>
                     </div>
-                    <strong class="basket-line-total">${formatPrice(PRODUCT.price * quantity)}</strong>
+                    <strong class="basket-line-total">${formatPrice(item.line_total)}</strong>
                 </div>`;
         } else {
             itemsList.innerHTML = "";
@@ -204,30 +192,39 @@
 
         emptyState.hidden = count > 0;
         footer.hidden = count === 0;
-        subtotal.textContent = formatPrice(PRODUCT.price * quantity);
+        subtotal.textContent = formatPrice(basket.subtotal);
     }
 
     /* ---------- Events ---------- */
 
-    // Bag icon opens the drawer
+    // Bag icon opens the drawer (and re-syncs with the database)
     bagLinks.forEach(function (link) {
         link.addEventListener("click", function (event) {
             event.preventDefault();
-            addedMessage.hidden = true;
-            checkoutMessage.hidden = true;
+            clearMessages();
+            refresh();
             openDrawer();
         });
     });
 
     // + / − / remove inside the drawer
     itemsList.addEventListener("click", function (event) {
-        const current = getBasket()[PRODUCT.id] || 0;
+        const item = findItem();
+
+        if (!item) {
+            return;
+        }
+
         const changeButton = event.target.closest("[data-change]");
 
         if (changeButton) {
-            setQuantity(PRODUCT.id, current + Number(changeButton.dataset.change));
+            const newQuantity = item.quantity + Number(changeButton.dataset.change);
+
+            if (newQuantity >= 1) {
+                run(function () { return setQuantity(item.basket_item_id, newQuantity); });
+            }
         } else if (event.target.closest("[data-remove]")) {
-            setQuantity(PRODUCT.id, 0);
+            run(function () { return removeItem(item.basket_item_id); });
         }
     });
 
@@ -237,13 +234,9 @@
         }
     });
 
-    // Checkout: guests are sent to log in first
+    // Checkout isn't built yet 
     document.getElementById("basket-checkout").addEventListener("click", function () {
-        if (!getSession()) {
-            window.location.href = "login.html?next=checkout";
-            return;
-        }
-
+        clearMessages();
         checkoutMessage.textContent = "Checkout isn't built yet. This prototype stops here.";
         checkoutMessage.hidden = false;
     });
@@ -253,34 +246,29 @@
     const quantityInput = document.getElementById("quantity");
 
     if (addButton && quantityInput) {
-        addButton.addEventListener("click", function () {
+        addButton.addEventListener("click", async function () {
             const quantity = Math.min(MAX_QUANTITY, Math.max(1, Math.floor(Number(quantityInput.value)) || 1));
 
-            addItem(PRODUCT.id, quantity);
+            addButton.disabled = true;
+            clearMessages();
 
-            addedMessage.textContent = quantity + " × " + PRODUCT.name + " added to your basket.";
-            addedMessage.hidden = false;
-            checkoutMessage.hidden = true;
+            try {
+                await addItem(quantity);
+                const item = findItem();
+                addedMessage.textContent = quantity + " × " + (item ? item.name : "item") + " added to your basket.";
+                addedMessage.hidden = false;
+            } catch (error) {
+                showError(error.message);
+            }
+
+            addButton.disabled = false;
             openDrawer();
         });
     }
 
-    // Keep the badge in sync if the basket changes in another tab
-    window.addEventListener("storage", function (event) {
-        if (event.key && event.key.indexOf("lg-basket") === 0) {
-            render();
-        }
-    });
+    // Expose a refresh so auth.js can still call LGBasket.render()
+    window.LGBasket = { render: refresh };
 
-    mergeGuestBasket();
     render();
-
-    // Open the basket straight away after logging in from Checkout
-    if (new URLSearchParams(window.location.search).get("basket") === "open") {
-        history.replaceState(null, "", window.location.pathname);
-        document.addEventListener("DOMContentLoaded", openDrawer);
-    }
-
-    // Expose a re-render so auth.js can refresh after logging out
-    window.LGBasket = { render: render };
+    refresh();
 })();

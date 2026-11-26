@@ -193,7 +193,7 @@ if (quantityInput) {
 
     const priceText = document.querySelector(".Product .product-price p");
 
-    const unitPrice = 40;
+    let unitPrice = "9.99";
     const minimumQuantity = Number(quantityInput.min) || 1;
     const maximumQuantity = Number(quantityInput.max) || 99;
 
@@ -259,4 +259,20 @@ if (quantityInput) {
     });
 
     updateProduct();
+
+    // Use the real price and stock from the back end
+    const stockLabel = document.querySelector(".Product .stock");
+
+    api("/products/1").then(function (product) {
+        unitPrice = Number(product.price); // display only; the back end calculates the real totals
+
+        if (stockLabel) {
+            stockLabel.textContent = product.stock > 0 ? "In Stock" : "Out of Stock";
+        }
+
+        updateProduct();
+    }).catch(function () {
+        // back end offline keeps the default price
+    });
 }
+

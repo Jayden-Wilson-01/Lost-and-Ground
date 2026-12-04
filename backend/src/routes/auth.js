@@ -44,11 +44,26 @@ const newPassword = text('Password')
   .regex(/[a-z]/i, 'Password must contain a letter')
   .regex(/\d/, 'Password must contain a number');
 
+// Kept in step with the CHECK constraints in database/migrations/002_user_age_gender.sql
+export const GENDERS = ['female', 'male', 'non_binary', 'other', 'prefer_not_to_say'];
+
+const age = z
+  .number({ error: (issue) => (issue.input === undefined ? 'Age is required' : 'Age must be a number') })
+  .int('Age must be a whole number')
+  .min(13, 'You must be at least 13 to create an account')
+  .max(120, 'Enter a valid age');
+
+const gender = z.enum(GENDERS, {
+  error: (issue) => (issue.input === undefined ? 'Gender is required' : 'Choose one of the gender options'),
+});
+
 export const registerSchema = z.object({
   first_name: name('First name'),
   last_name: name('Last name'),
   email,
   password: newPassword,
+  age,
+  gender,
 });
 
 export const loginSchema = z.object({
@@ -139,7 +154,7 @@ router.post('/login', limiter(), validate(loginSchema), async (req, res) => {
 });
 
 router.post('/register', limiter(), validate(registerSchema), async (req, res) => {
-  const { first_name, last_name, email, password } = req.valid.body;
+  const { first_name, last_name, email, password, age, gender } = req.valid.body;
 
   const existing = await query('SELECT 1 FROM users WHERE lower(email) = $1', [email]);
   if (existing.rowCount) throw new HttpError(409, EMAIL_TAKEN);
@@ -148,10 +163,10 @@ router.post('/register', limiter(), validate(registerSchema), async (req, res) =
 
   try {
     const { rows } = await query(
-      `INSERT INTO users (email, password_hash, first_name, last_name)
-       VALUES ($1, $2, $3, $4)
-       RETURNING user_id, email, first_name, last_name, role, created_at`,
-      [email, password_hash, first_name, last_name],
+      `INSERT INTO users (email, password_hash, first_name, last_name, age, gender)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING user_id, email, first_name, last_name, age, gender, role, created_at`,
+      [email, password_hash, first_name, last_name, age, gender],
     );
     res.status(201).json(rows[0]); // never returns password_hash
   } catch (err) {

@@ -69,7 +69,9 @@
                 first_name: details.firstName.trim(),
                 last_name: details.lastName.trim(),
                 email: normaliseEmail(details.email),
-                password: details.password
+                password: details.password,
+                age: details.age,
+                gender: details.gender
             });
         } catch (error) {
             if (error.status === 409) {
@@ -388,6 +390,8 @@
     if (signupForm) {
         const firstName = document.getElementById("first-name");
         const lastName = document.getElementById("last-name");
+        const age = document.getElementById("age");
+        const gender = document.getElementById("gender");
         const email = document.getElementById("signup-email");
         const password = document.getElementById("signup-password");
         const confirm = document.getElementById("confirm-password");
@@ -400,8 +404,39 @@
             return setError(terms, terms.checked ? "" : "You need to agree to the terms to create an account.");
         }
 
+        // Same limits as the API (13 to 120, whole years)
+        function checkAge() {
+            const value = age.value.trim();
+
+            if (!value) {
+                return setError(age, "Please enter your age.");
+            }
+
+            if (!/^\d+$/.test(value)) {
+                return setError(age, "Please enter your age as a whole number.");
+            }
+
+            const years = Number(value);
+
+            if (years < 13) {
+                return setError(age, "You must be at least 13 to create an account.");
+            }
+
+            if (years > 120) {
+                return setError(age, "Please enter a valid age.");
+            }
+
+            return setError(age, "");
+        }
+
+        function checkGender() {
+            return setError(gender, gender.value ? "" : "Please choose an option (you can pick \"Prefer not to say\").");
+        }
+
         liveCheck(firstName, function () { checkRequired(firstName, "Please enter your first name."); });
         liveCheck(lastName, function () { checkRequired(lastName, "Please enter your last name."); });
+        liveCheck(age, checkAge);
+        gender.addEventListener("change", checkGender);
         liveCheck(email, function () { checkEmail(email); });
         terms.addEventListener("change", checkTerms);
 
@@ -412,6 +447,8 @@
             const valid = [
                 checkRequired(firstName, "Please enter your first name."),
                 checkRequired(lastName, "Please enter your last name."),
+                checkAge(),
+                checkGender(),
                 checkEmail(email),
                 checkPassword(),
                 checkConfirm(),
@@ -429,6 +466,8 @@
                 await createAccount({
                     firstName: firstName.value,
                     lastName: lastName.value,
+                    age: Number(age.value),
+                    gender: gender.value,
                     email: email.value,
                     password: password.value
                 });
